@@ -10,6 +10,7 @@ import AuditLogs from './pages/AuditLogs';
 import TaskDetail from './pages/TaskDetail';
 import NotificationPreferences from './pages/NotificationPreferences';
 import Templates from './pages/Templates';
+import Reports from './pages/Reports';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/tasks/:taskId" element={<ProtectedRoute><TaskDetail /></ProtectedRoute>} />
             <Route path="/notification-preferences" element={<ProtectedRoute><NotificationPreferences /></ProtectedRoute>} />
             <Route path="/templates" element={<ProtectedRoute><Templates /></ProtectedRoute>} />
+            <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </div>

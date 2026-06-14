@@ -12,6 +12,7 @@ const commentRoutes = require('./routes/comments');
 const activityRoutes = require('./routes/activity');
 const notificationRoutes = require('./routes/notifications');
 const templateRoutes = require('./routes/templates');
+const reportRoutes = require('./routes/reports');
 require('./utils/recurringJob');
 
 const app = express();
@@ -28,6 +29,7 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/templates', templateRoutes);
+app.use('/api/v1/reports', reportRoutes);
 
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });
