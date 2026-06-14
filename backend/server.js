@@ -10,6 +10,7 @@ const auditLogRoutes = require('./routes/auditLogs');
 const userRoutes = require('./routes/users');
 const commentRoutes = require('./routes/comments');
 const notificationRoutes = require('./routes/notifications');
+const templateRoutes = require('./routes/templates');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use('/api/v1/orgs/:orgId/audit-logs', auditLogRoutes);
 app.use('/api/v1/orgs/:orgId/users', userRoutes);
 app.use('/api/v1/orgs/:orgId/tasks', commentRoutes);
 app.use('/api/v1/orgs/:orgId/notifications', notificationRoutes);
+app.use('/api/v1/orgs/:orgId/templates', templateRoutes);
 
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });
