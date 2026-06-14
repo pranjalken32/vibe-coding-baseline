@@ -51,6 +51,11 @@ export const api = {
   deleteTaskTemplate: (id) => request('DELETE', `/orgs/${getOrgId()}/task-templates/${id}`),
   createTaskFromTemplate: (id) => request('POST', `/orgs/${getOrgId()}/task-templates/${id}/create-task`),
 
+  getTaskComments: (taskId) => request('GET', `/orgs/${getOrgId()}/tasks/${taskId}/comments`),
+  createTaskComment: (taskId, body) => request('POST', `/orgs/${getOrgId()}/tasks/${taskId}/comments`, body),
+  deleteTaskComment: (taskId, commentId) => request('DELETE', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${commentId}`),
+  getTaskActivity: (taskId) => request('GET', `/orgs/${getOrgId()}/tasks/${taskId}/activity`),
+
   getNotifications: (query = '') => request('GET', `/orgs/${getOrgId()}/notifications${query}`),
   markNotificationRead: (id) => request('PUT', `/orgs/${getOrgId()}/notifications/${id}/read`),
   markAllNotificationsRead: () => request('PUT', `/orgs/${getOrgId()}/notifications/mark-all-read`),
