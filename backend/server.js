@@ -11,6 +11,8 @@ const userRoutes = require('./routes/users');
 const commentRoutes = require('./routes/comments');
 const activityRoutes = require('./routes/activity');
 const notificationRoutes = require('./routes/notifications');
+const templateRoutes = require('./routes/templates');
+require('./utils/recurringJob');
 
 const app = express();
 
@@ -25,6 +27,7 @@ app.use('/api/v1/orgs/:orgId/users', userRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/templates', templateRoutes);
 
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });

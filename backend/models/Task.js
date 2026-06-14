@@ -11,6 +11,9 @@ const taskSchema = new mongoose.Schema({
   tags: [{ type: String }],
   dueDate: { type: Date },
   completedAt: { type: Date },
+  recurrence: { type: String, enum: ['none', 'daily', 'weekly', 'monthly'], default: 'none' },
+  recurrenceEndDate: { type: Date },
+  lastRecurredAt: { type: Date },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Task', taskSchema);
