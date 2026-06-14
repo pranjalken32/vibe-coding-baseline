@@ -37,6 +37,7 @@ export const api = {
   createTaskFromTemplate: (body) => request('POST', `/orgs/${getOrgId()}/tasks/from-template`, body),
 
   getTaskActivity: (id, query = '') => request('GET', `/orgs/${getOrgId()}/tasks/${id}/activity${query}`),
+  getTaskComments: (id) => request('GET', `/orgs/${getOrgId()}/tasks/${id}/comments`),
   addTaskComment: (id, body) => request('POST', `/orgs/${getOrgId()}/tasks/${id}/comments`, body),
 
   // Task Templates

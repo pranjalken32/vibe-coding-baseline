@@ -2,6 +2,7 @@ const express = require('express');
 const Task = require('../models/Task');
 const TaskTemplate = require('../models/TaskTemplate');
 const TaskActivity = require('../models/TaskActivity');
+const TaskComment = require('../models/TaskComment');
 const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
@@ -69,6 +70,24 @@ async function populateActivity(activityDoc) {
     .populate('comment.mentions', 'name email');
 }
 
+router.get('/:id/comments', checkPermission('read', 'tasks'), async (req, res) => {
+  try {
+    const { orgId } = req.user;
+    const task = await Task.findOne({ _id: req.params.id, orgId }).select('_id');
+    if (!task) {
+      return res.status(404).json({ success: false, data: null, error: 'Task not found' });
+    }
+
+    const comments = await TaskComment.find({ orgId, taskId: task._id })
+      .populate('userId', 'name email')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: comments, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
 router.get('/:id/activity', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -114,23 +133,31 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
       : [];
     const mentionedUserIds = mentionedUsers.map(u => u._id);
 
-    const activity = await TaskActivity.create({
-      orgId,
-      taskId: task._id,
-      type: 'comment',
-      actorId: userId,
-      comment: {
+    const [activity, comment] = await Promise.all([
+      TaskActivity.create({
+        orgId,
+        taskId: task._id,
+        type: 'comment',
+        actorId: userId,
+        comment: {
+          body: body.trim(),
+          mentions: mentionedUserIds,
+        },
+      }),
+      TaskComment.create({
+        orgId,
+        taskId: task._id,
+        userId,
         body: body.trim(),
-        mentions: mentionedUserIds,
-      },
-    });
+      }),
+    ]);
 
     await logAudit({
       orgId,
       userId,
       action: 'create',
       resource: 'task_comment',
-      resourceId: task._id,
+      resourceId: comment._id,
       changes: { taskId: task._id, mentions: mentionEmails },
       ipAddress: req.ip,
     });
