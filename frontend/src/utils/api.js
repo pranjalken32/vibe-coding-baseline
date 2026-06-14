@@ -39,6 +39,13 @@ export const api = {
   getUsers: () => request('GET', `/orgs/${getOrgId()}/users`),
   updateUserRole: (id, role) => request('PUT', `/orgs/${getOrgId()}/users/${id}/role`, { role }),
 
+  getTemplates: () => request('GET', `/orgs/${getOrgId()}/templates`),
+  getTemplate: (id) => request('GET', `/orgs/${getOrgId()}/templates/${id}`),
+  createTemplate: (body) => request('POST', `/orgs/${getOrgId()}/templates`, body),
+  updateTemplate: (id, body) => request('PUT', `/orgs/${getOrgId()}/templates/${id}`, body),
+  deleteTemplate: (id) => request('DELETE', `/orgs/${getOrgId()}/templates/${id}`),
+  createTaskFromTemplate: (id, body) => request('POST', `/orgs/${getOrgId()}/templates/${id}/create-task`, body),
+
   getReportByStatus: () => request('GET', `/orgs/${getOrgId()}/reports/by-status`),
   getReportByPriority: () => request('GET', `/orgs/${getOrgId()}/reports/by-priority`),
   getReportCompletionOverTime: () => request('GET', `/orgs/${getOrgId()}/reports/completion-over-time`),
