@@ -41,7 +41,59 @@ function renderCommentText(text) {
   });
 }
 
-function ActivityItem({ item }) {
+const activityIconStyle = {
+  width: '32px',
+  height: '32px',
+  borderRadius: '50%',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+
+function ActivityIcon({ type }) {
+  if (type === 'comment') {
+    return (
+      <div style={{ ...activityIconStyle, background: '#dbeafe' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      </div>
+    );
+  }
+  if (type === 'status_changed') {
+    return (
+      <div style={{ ...activityIconStyle, background: '#fef3c7' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      </div>
+    );
+  }
+  if (type === 'assigned') {
+    return (
+      <div style={{ ...activityIconStyle, background: '#d1fae5' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="8.5" cy="7" r="4" />
+          <line x1="20" y1="8" x2="20" y2="14" />
+          <line x1="23" y1="11" x2="17" y2="11" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <div style={{ ...activityIconStyle, background: '#f3f4f6' }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+    </div>
+  );
+}
+
+function ActivityItem({ item, isLast }) {
   const actor = item.actorId?.name || item.actorId?.email || 'Someone';
 
   let title = '';
@@ -50,7 +102,7 @@ function ActivityItem({ item }) {
   if (item.type === 'comment') {
     title = `${actor} commented`;
     body = (
-      <div style={{ marginTop: '6px', whiteSpace: 'pre-wrap' }}>
+      <div style={{ marginTop: '6px', whiteSpace: 'pre-wrap', fontSize: '14px', lineHeight: '1.5' }}>
         {renderCommentText(item.comment?.body)}
       </div>
     );
@@ -71,12 +123,25 @@ function ActivityItem({ item }) {
   }
 
   return (
-    <div style={{ padding: '12px 0', borderBottom: '1px solid #f3f4f6' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' }}>
-        <div style={{ fontSize: '14px', fontWeight: 600 }}>{title}</div>
-        <div style={{ fontSize: '12px', color: '#9ca3af' }}>{timeAgo(item.createdAt)}</div>
+    <div style={{ display: 'flex', gap: '12px', position: 'relative' }}>
+      {!isLast && (
+        <div style={{
+          position: 'absolute',
+          left: '15px',
+          top: '36px',
+          bottom: '-12px',
+          width: '2px',
+          background: '#e5e7eb',
+        }} />
+      )}
+      <ActivityIcon type={item.type} />
+      <div style={{ flex: 1, paddingBottom: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' }}>
+          <div style={{ fontSize: '14px', fontWeight: 600 }}>{title}</div>
+          <div style={{ fontSize: '12px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{timeAgo(item.createdAt)}</div>
+        </div>
+        {body}
       </div>
-      {body}
     </div>
   );
 }
@@ -95,7 +160,6 @@ export default function TaskDetail() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   async function load() {
@@ -168,7 +232,7 @@ export default function TaskDetail() {
       </div>
 
       <div className="card" style={{ marginBottom: '16px' }}>
-        <h3 style={{ marginBottom: '10px' }}>Comments</h3>
+        <h3 style={{ marginBottom: '10px' }}>Add Comment</h3>
         <form onSubmit={handlePostComment}>
           <textarea
             value={comment}
@@ -196,13 +260,13 @@ export default function TaskDetail() {
       </div>
 
       <div className="card">
-        <h3 style={{ marginBottom: '10px' }}>Activity</h3>
+        <h3 style={{ marginBottom: '16px' }}>Activity Timeline</h3>
         {activitySorted.length === 0 ? (
           <p style={{ color: '#9ca3af' }}>No activity yet.</p>
         ) : (
           <div>
-            {activitySorted.map(item => (
-              <ActivityItem key={item._id} item={item} />
+            {activitySorted.map((item, idx) => (
+              <ActivityItem key={item._id} item={item} isLast={idx === activitySorted.length - 1} />
             ))}
           </div>
         )}

@@ -2,6 +2,7 @@ const express = require('express');
 const Task = require('../models/Task');
 const TaskTemplate = require('../models/TaskTemplate');
 const TaskActivity = require('../models/TaskActivity');
+const TaskComment = require('../models/TaskComment');
 const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
@@ -12,7 +13,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
-// New route to create a task from a template
+// Create task from template
 router.post('/from-template', checkPermission('create', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
@@ -69,6 +70,7 @@ async function populateActivity(activityDoc) {
     .populate('comment.mentions', 'name email');
 }
 
+// Get activity timeline for a task (includes comments and status changes)
 router.get('/:id/activity', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -93,6 +95,7 @@ router.get('/:id/activity', checkPermission('read', 'tasks'), async (req, res) =
   }
 });
 
+// Post a comment on a task
 router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
@@ -114,6 +117,15 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
       : [];
     const mentionedUserIds = mentionedUsers.map(u => u._id);
 
+    // Save to TaskComment model
+    await TaskComment.create({
+      orgId,
+      taskId: task._id,
+      userId,
+      body: body.trim(),
+    });
+
+    // Save to TaskActivity for the timeline
     const activity = await TaskActivity.create({
       orgId,
       taskId: task._id,
@@ -146,6 +158,36 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
   }
 });
 
+// List comments for a task
+router.get('/:id/comments', checkPermission('read', 'tasks'), async (req, res) => {
+  try {
+    const { orgId } = req.user;
+    const { limit = 50, page = 1 } = req.query;
+
+    const task = await Task.findOne({ _id: req.params.id, orgId }).select('_id');
+    if (!task) {
+      return res.status(404).json({ success: false, data: null, error: 'Task not found' });
+    }
+
+    const total = await TaskComment.countDocuments({ orgId, taskId: task._id });
+    const comments = await TaskComment.find({ orgId, taskId: task._id })
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(Number(limit))
+      .populate('userId', 'name email');
+
+    res.json({
+      success: true,
+      data: comments,
+      error: null,
+      meta: { page: Number(page), limit: Number(limit), total },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
+// List all tasks
 router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -154,8 +196,7 @@ router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
     if (assigneeId) filter.assigneeId = assigneeId;
-    
-    // Add search functionality
+
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
@@ -182,6 +223,7 @@ router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
   }
 });
 
+// Get single task
 router.get('/:id', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const task = await Task.findOne({ _id: req.params.id, orgId: req.user.orgId })
@@ -198,6 +240,7 @@ router.get('/:id', checkPermission('read', 'tasks'), async (req, res) => {
   }
 });
 
+// Create a task
 router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
@@ -209,14 +252,14 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
 
     let nextRecurringDate = null;
     if (isRecurring && recurringFrequency) {
-        const now = new Date();
-        if (recurringFrequency === 'daily') {
-            nextRecurringDate = new Date(now.setDate(now.getDate() + 1));
-        } else if (recurringFrequency === 'weekly') {
-            nextRecurringDate = new Date(now.setDate(now.getDate() + 7));
-        } else if (recurringFrequency === 'monthly') {
-            nextRecurringDate = new Date(now.setMonth(now.getMonth() + 1));
-        }
+      const now = new Date();
+      if (recurringFrequency === 'daily') {
+        nextRecurringDate = new Date(now.setDate(now.getDate() + 1));
+      } else if (recurringFrequency === 'weekly') {
+        nextRecurringDate = new Date(now.setDate(now.getDate() + 7));
+      } else if (recurringFrequency === 'monthly') {
+        nextRecurringDate = new Date(now.setMonth(now.getMonth() + 1));
+      }
     }
 
     const task = await Task.create({
@@ -265,6 +308,7 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
   }
 });
 
+// Update a task
 router.put('/:id', checkPermission('update', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
@@ -340,6 +384,7 @@ router.put('/:id', checkPermission('update', 'tasks'), async (req, res) => {
   }
 });
 
+// Delete a task
 router.delete('/:id', checkPermission('delete', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
