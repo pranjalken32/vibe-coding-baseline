@@ -38,4 +38,9 @@ export const api = {
   getAuditLogs: (query = '') => request('GET', `/orgs/${getOrgId()}/audit-logs${query}`),
   getUsers: () => request('GET', `/orgs/${getOrgId()}/users`),
   updateUserRole: (id, role) => request('PUT', `/orgs/${getOrgId()}/users/${id}/role`, { role }),
+
+  getReportByStatus: () => request('GET', `/orgs/${getOrgId()}/reports/by-status`),
+  getReportByPriority: () => request('GET', `/orgs/${getOrgId()}/reports/by-priority`),
+  getReportCompletionOverTime: () => request('GET', `/orgs/${getOrgId()}/reports/completion-over-time`),
+  getReportTeamWorkload: () => request('GET', `/orgs/${getOrgId()}/reports/team-workload`),
 };
