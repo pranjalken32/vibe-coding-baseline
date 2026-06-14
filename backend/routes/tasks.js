@@ -3,6 +3,7 @@ const Task = require('../models/Task');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const { logAudit } = require('../utils/auditHelper');
+const Notification = require('../models/Notification');
 
 const router = express.Router();
 
@@ -83,6 +84,15 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
       ipAddress: req.ip,
     });
 
+    if (task.assigneeId && task.assigneeId.toString() !== userId.toString()) {
+      await Notification.create({
+        userId: task.assigneeId,
+        type: 'task_assigned',
+        message: `You were assigned to task: ${task.title}`,
+        taskId: task._id,
+      });
+    }
+
     res.status(201).json({ success: true, data: task, error: null });
   } catch (err) {
     res.status(500).json({ success: false, data: null, error: err.message });
@@ -117,6 +127,15 @@ router.put('/:id', checkPermission('update', 'tasks'), async (req, res) => {
       changes: { before: oldValues, after: updates },
       ipAddress: req.ip,
     });
+
+    if (task.assigneeId && task.assigneeId.toString() !== userId.toString()) {
+      await Notification.create({
+        userId: task.assigneeId,
+        type: 'task_updated',
+        message: `Task "${task.title}" was updated`,
+        taskId: task._id,
+      });
+    }
 
     res.json({ success: true, data: task, error: null });
   } catch (err) {
