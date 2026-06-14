@@ -53,6 +53,9 @@ export const api = {
   getNotificationPreferences: () => request('GET', `/orgs/${getOrgId()}/notifications/preferences`),
   updateNotificationPreferences: (body) => request('PUT', `/orgs/${getOrgId()}/notifications/preferences`, body),
 
+  getTaskComments: (taskId) => request('GET', `/orgs/${getOrgId()}/tasks/${taskId}/comments`),
+  createTaskComment: (taskId, body) => request('POST', `/orgs/${getOrgId()}/tasks/${taskId}/comments`, body),
+
   getReportByStatus: () => request('GET', `/orgs/${getOrgId()}/reports/by-status`),
   getReportByPriority: () => request('GET', `/orgs/${getOrgId()}/reports/by-priority`),
   getReportCompletionOverTime: () => request('GET', `/orgs/${getOrgId()}/reports/completion-over-time`),
