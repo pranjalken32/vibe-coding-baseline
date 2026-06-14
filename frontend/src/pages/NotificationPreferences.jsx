@@ -1,6 +1,19 @@
 import { useState, useEffect } from 'react';
 import { api } from '../utils/api';
 
+const prefItems = [
+  {
+    key: 'inApp',
+    label: 'In-App Notifications',
+    description: 'Receive notifications within the application when tasks are assigned, status changes, or you are mentioned.',
+  },
+  {
+    key: 'email',
+    label: 'Email Notifications',
+    description: 'Receive email notifications for task assignments, status changes, and mentions.',
+  },
+];
+
 export default function NotificationPreferences() {
   const [prefs, setPrefs] = useState({ email: true, inApp: true });
   const [loading, setLoading] = useState(true);
@@ -55,38 +68,46 @@ export default function NotificationPreferences() {
         </div>
       )}
       <div className="card">
-        <div className="notification-pref-row">
-          <div className="notification-pref-info">
-            <div className="notification-pref-label">In-App Notifications</div>
-            <div className="notification-pref-desc">
-              Receive notifications within the application when tasks are assigned to you or task statuses change.
+        {prefItems.map((item, idx) => (
+          <div key={item.key}>
+            {idx > 0 && <div className="notification-pref-divider" />}
+            <div className="notification-pref-row">
+              <div className="notification-pref-info">
+                <div className="notification-pref-label">{item.label}</div>
+                <div className="notification-pref-desc">{item.description}</div>
+              </div>
+              <button
+                className={`toggle-switch ${prefs[item.key] ? 'toggle-on' : 'toggle-off'}`}
+                onClick={() => handleToggle(item.key)}
+                disabled={saving}
+                aria-label={`Toggle ${item.label}`}
+              >
+                <span className="toggle-knob" />
+              </button>
             </div>
           </div>
-          <button
-            className={`toggle-switch ${prefs.inApp ? 'toggle-on' : 'toggle-off'}`}
-            onClick={() => handleToggle('inApp')}
-            disabled={saving}
-            aria-label="Toggle in-app notifications"
-          >
-            <span className="toggle-knob" />
-          </button>
-        </div>
-        <div className="notification-pref-divider" />
-        <div className="notification-pref-row">
-          <div className="notification-pref-info">
-            <div className="notification-pref-label">Email Notifications</div>
-            <div className="notification-pref-desc">
-              Receive email notifications when tasks are assigned to you or task statuses change.
-            </div>
+        ))}
+      </div>
+
+      <div className="card" style={{ marginTop: '20px' }}>
+        <h3 style={{ fontSize: '16px', marginBottom: '12px' }}>Notification Types</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '14px', color: '#4b5563' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#2563eb', display: 'inline-block' }} />
+            <strong>Task Assigned</strong> — when a task is assigned to you
           </div>
-          <button
-            className={`toggle-switch ${prefs.email ? 'toggle-on' : 'toggle-off'}`}
-            onClick={() => handleToggle('email')}
-            disabled={saving}
-            aria-label="Toggle email notifications"
-          >
-            <span className="toggle-knob" />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
+            <strong>Status Changed</strong> — when a task you created changes status
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }} />
+            <strong>Mentioned</strong> — when someone mentions you in a comment
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+            <strong>Comment</strong> — when someone comments on your task
+          </div>
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@ const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const { logAudit } = require('../utils/auditHelper');
-const { notifyTaskAssigned, notifyTaskStatusChanged, notifyTaskMentioned } = require('../utils/notificationHelper');
+const { notifyTaskAssigned, notifyTaskStatusChanged, notifyTaskMentioned, notifyTaskCommented } = require('../utils/notificationHelper');
 
 const router = express.Router();
 
@@ -150,6 +150,8 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
     for (const mentionedUser of mentionedUsers) {
       await notifyTaskMentioned({ orgId, task, mentionedUserId: mentionedUser._id, mentionedBy: userId });
     }
+
+    await notifyTaskCommented({ orgId, task, commenterId: userId });
 
     const populated = await populateActivity(activity);
     res.status(201).json({ success: true, data: populated, error: null });

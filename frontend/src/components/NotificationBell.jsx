@@ -1,6 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../utils/api';
 
+const typeIcons = {
+  task_assigned: { stroke: '#2563eb', path: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM20 8v6M23 11h-6' },
+  task_status_changed: { stroke: '#f59e0b', path: 'M22 12h-4l-3 9-6-18-3 9H2' },
+  task_mentioned: { stroke: '#8b5cf6', path: 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6' },
+  task_commented: { stroke: '#10b981', path: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
+  task_due_soon: { stroke: '#ef4444', path: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2' },
+};
+
+function NotificationIcon({ type }) {
+  const config = typeIcons[type] || typeIcons.task_status_changed;
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={config.stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={config.path} />
+    </svg>
+  );
+}
+
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -112,24 +129,12 @@ export default function NotificationBell() {
                   onClick={() => !n.read && handleMarkRead(n._id)}
                 >
                   <div className="notification-item-icon">
-                    {n.type === 'task_assigned' ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="8.5" cy="7" r="4" />
-                        <line x1="20" y1="8" x2="20" y2="14" />
-                        <line x1="23" y1="11" x2="17" y2="11" />
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                      </svg>
-                    )}
+                    <NotificationIcon type={n.type} />
                   </div>
                   <div className="notification-item-content">
                     <div className="notification-item-message">{n.message}</div>
                     <div className="notification-item-time">{timeAgo(n.createdAt)}</div>
                   </div>
-                  {!n.read && <div className="notification-unread-dot" />}
                 </div>
               ))
             )}

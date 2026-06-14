@@ -3,7 +3,7 @@ const Notification = require('../models/Notification');
 async function createNotification({ orgId, recipientId, type, title, message, taskId, triggeredBy }) {
   try {
     if (String(recipientId) === String(triggeredBy)) return null;
-    await Notification.create({
+    return await Notification.create({
       orgId,
       recipientId,
       type,
@@ -14,13 +14,15 @@ async function createNotification({ orgId, recipientId, type, title, message, ta
     });
   } catch (err) {
     console.error('Notification creation failed:', err.message);
+    return null;
   }
 }
 
 async function notifyTaskAssigned({ orgId, task, assigneeId, assignedBy }) {
+  const recipient = assigneeId || task.assigneeId;
   await createNotification({
     orgId,
-    recipientId: assigneeId,
+    recipientId: recipient,
     type: 'task_assigned',
     title: 'Task Assigned',
     message: `You have been assigned to task "${task.title}"`,
@@ -55,4 +57,35 @@ async function notifyTaskMentioned({ orgId, task, mentionedUserId, mentionedBy }
   });
 }
 
-module.exports = { createNotification, notifyTaskAssigned, notifyTaskStatusChanged, notifyTaskMentioned };
+async function notifyTaskCommented({ orgId, task, commenterId }) {
+  const creatorId = task.createdBy._id || task.createdBy;
+  await createNotification({
+    orgId,
+    recipientId: creatorId,
+    type: 'task_commented',
+    title: 'New Comment on Task',
+    message: `A new comment was added to task "${task.title}"`,
+    taskId: task._id,
+    triggeredBy: commenterId,
+  });
+
+  if (task.assigneeId && String(task.assigneeId) !== String(creatorId)) {
+    await createNotification({
+      orgId,
+      recipientId: task.assigneeId._id || task.assigneeId,
+      type: 'task_commented',
+      title: 'New Comment on Task',
+      message: `A new comment was added to task "${task.title}"`,
+      taskId: task._id,
+      triggeredBy: commenterId,
+    });
+  }
+}
+
+module.exports = {
+  createNotification,
+  notifyTaskAssigned,
+  notifyTaskStatusChanged,
+  notifyTaskMentioned,
+  notifyTaskCommented,
+};
