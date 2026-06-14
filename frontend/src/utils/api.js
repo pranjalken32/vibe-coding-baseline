@@ -43,4 +43,11 @@ export const api = {
   createComment: (taskId, body) => request('POST', `/orgs/${getOrgId()}/tasks/${taskId}/comments`, body),
   updateComment: (taskId, commentId, body) => request('PUT', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${commentId}`, body),
   deleteComment: (taskId, commentId) => request('DELETE', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${commentId}`),
+
+  getNotifications: (query = '') => request('GET', `/orgs/${getOrgId()}/notifications${query}`),
+  markNotificationRead: (id) => request('PUT', `/orgs/${getOrgId()}/notifications/${id}/read`),
+  markAllNotificationsRead: () => request('PUT', `/orgs/${getOrgId()}/notifications/read-all`),
+  deleteNotification: (id) => request('DELETE', `/orgs/${getOrgId()}/notifications/${id}`),
+  getNotificationPrefs: () => request('GET', `/orgs/${getOrgId()}/notifications/preferences`),
+  updateNotificationPrefs: (body) => request('PUT', `/orgs/${getOrgId()}/notifications/preferences`, body),
 };
