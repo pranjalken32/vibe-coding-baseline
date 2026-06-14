@@ -18,12 +18,22 @@ const TaskTemplateSchema = new mongoose.Schema({
   },
   priority: {
     type: String,
-    enum: ['Low', 'Medium', 'High'],
-    default: 'Medium',
+    enum: ['low', 'medium', 'high', 'critical'],
+    default: 'medium',
   },
+  tags: [{ type: String }],
   assignee: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
+  },
+  isRecurring: {
+    type: Boolean,
+    default: false,
+  },
+  recurringFrequency: {
+    type: String,
+    enum: ['daily', 'weekly', 'monthly', null],
+    default: null,
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
