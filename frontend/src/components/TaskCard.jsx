@@ -16,7 +16,7 @@ export default function TaskCard({ task, onEdit, onDelete, canEdit, canDelete })
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
           <Link to={`/tasks/${task._id}`} style={{ fontSize: '16px', fontWeight: 600, color: '#111', textDecoration: 'none' }}>{task.title}</Link>
           <span className={`badge ${task.status}`}>{task.status}</span>
-          <span className="badge" style={{ background: pColor.bg, color: pColor.color }}>{task.priority}</span>
+          <span className={`badge priority-${task.priority}`}>{task.priority}</span>
         </div>
         {task.description && (
           <p style={{ fontSize: '14px', color: '#666', marginBottom: '8px' }}>{task.description}</p>

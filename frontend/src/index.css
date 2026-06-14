@@ -45,6 +45,11 @@ body {
 .badge.review { background: #e9d5ff; color: #6b21a8; }
 .badge.done { background: #d1fae5; color: #065f46; }
 
+.badge.priority-low { background: #d1fae5; color: #065f46; }
+.badge.priority-medium { background: #dbeafe; color: #1e40af; }
+.badge.priority-high { background: #fed7aa; color: #9a3412; }
+.badge.priority-critical { background: #fecaca; color: #991b1b; font-weight: 700; }
+
 input, select, textarea {
   width: 100%;
   padding: 8px 12px;
