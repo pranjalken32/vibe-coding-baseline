@@ -50,4 +50,8 @@ export const api = {
   deleteNotification: (id) => request('DELETE', `/orgs/${getOrgId()}/notifications/${id}`),
   getNotificationPrefs: () => request('GET', `/orgs/${getOrgId()}/notifications/preferences`),
   updateNotificationPrefs: (body) => request('PUT', `/orgs/${getOrgId()}/notifications/preferences`, body),
+
+  getReportSummary: (query = '') => request('GET', `/orgs/${getOrgId()}/reports/summary${query}`),
+  getReportProductivity: (query = '') => request('GET', `/orgs/${getOrgId()}/reports/productivity${query}`),
+  exportReport: (query = '') => request('GET', `/orgs/${getOrgId()}/reports/export${query}`),
 };
