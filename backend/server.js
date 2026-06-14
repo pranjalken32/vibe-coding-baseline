@@ -8,6 +8,8 @@ const taskRoutes = require('./routes/tasks');
 const dashboardRoutes = require('./routes/dashboard');
 const auditLogRoutes = require('./routes/auditLogs');
 const userRoutes = require('./routes/users');
+const taskTemplateRoutes = require('./routes/taskTemplates');
+const { startRecurringScheduler } = require('./recurringTasks');
 
 const app = express();
 
@@ -19,6 +21,7 @@ app.use('/api/v1/orgs/:orgId/tasks', taskRoutes);
 app.use('/api/v1/orgs/:orgId/dashboard', dashboardRoutes);
 app.use('/api/v1/orgs/:orgId/audit-logs', auditLogRoutes);
 app.use('/api/v1/orgs/:orgId/users', userRoutes);
+app.use('/api/v1/orgs/:orgId/templates', taskTemplateRoutes);
 
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });
@@ -30,6 +33,7 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/etmp';
 mongoose.connect(MONGODB_URI)
   .then(() => {
     console.log('Connected to MongoDB');
+    startRecurringScheduler();
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   })
   .catch((err) => {

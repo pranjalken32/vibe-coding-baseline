@@ -1,5 +1,6 @@
 const express = require('express');
 const Task = require('../models/Task');
+const TaskTemplate = require('../models/TaskTemplate');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const { logAudit } = require('../utils/auditHelper');
@@ -55,10 +56,23 @@ router.get('/:id', checkPermission('read', 'tasks'), async (req, res) => {
 router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
   try {
     const { orgId, id: userId } = req.user;
-    const { title, description, status, priority, assigneeId, tags, dueDate } = req.body;
+    const { title, description, status, priority, assigneeId, tags, dueDate, isRecurring, recurringFrequency } = req.body;
 
     if (!title) {
       return res.status(400).json({ success: false, data: null, error: 'Title is required' });
+    }
+
+    let nextRecurringDate = null;
+    if (isRecurring && recurringFrequency) {
+      const now = new Date();
+      if (recurringFrequency === 'daily') {
+        nextRecurringDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      } else if (recurringFrequency === 'weekly') {
+        nextRecurringDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      } else if (recurringFrequency === 'monthly') {
+        nextRecurringDate = new Date(now);
+        nextRecurringDate.setMonth(nextRecurringDate.getMonth() + 1);
+      }
     }
 
     const task = await Task.create({
@@ -71,6 +85,9 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
       createdBy: userId,
       tags,
       dueDate,
+      isRecurring,
+      recurringFrequency,
+      nextRecurringDate,
     });
 
     await logAudit({

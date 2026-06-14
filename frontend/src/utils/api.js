@@ -34,6 +34,14 @@ export const api = {
   updateTask: (id, body) => request('PUT', `/orgs/${getOrgId()}/tasks/${id}`, body),
   deleteTask: (id) => request('DELETE', `/orgs/${getOrgId()}/tasks/${id}`),
 
+  // Task Templates
+  getTemplates: () => request('GET', `/orgs/${getOrgId()}/templates`),
+  getTemplate: (id) => request('GET', `/orgs/${getOrgId()}/templates/${id}`),
+  createTemplate: (body) => request('POST', `/orgs/${getOrgId()}/templates`, body),
+  updateTemplate: (id, body) => request('PUT', `/orgs/${getOrgId()}/templates/${id}`, body),
+  deleteTemplate: (id) => request('DELETE', `/orgs/${getOrgId()}/templates/${id}`),
+  createTaskFromTemplate: (id) => request('POST', `/orgs/${getOrgId()}/templates/${id}/create-task`),
+
   getDashboard: () => request('GET', `/orgs/${getOrgId()}/dashboard/stats`),
   getAuditLogs: (query = '') => request('GET', `/orgs/${getOrgId()}/audit-logs${query}`),
   getUsers: () => request('GET', `/orgs/${getOrgId()}/users`),
