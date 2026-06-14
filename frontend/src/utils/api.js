@@ -43,4 +43,11 @@ export const api = {
   getReportPriority: () => request('GET', `/orgs/${getOrgId()}/reports/priority`),
   getReportCompletion: () => request('GET', `/orgs/${getOrgId()}/reports/completion`),
   getReportWorkload: () => request('GET', `/orgs/${getOrgId()}/reports/workload`),
+
+  getTaskTemplates: () => request('GET', `/orgs/${getOrgId()}/task-templates`),
+  getTaskTemplate: (id) => request('GET', `/orgs/${getOrgId()}/task-templates/${id}`),
+  createTaskTemplate: (body) => request('POST', `/orgs/${getOrgId()}/task-templates`, body),
+  updateTaskTemplate: (id, body) => request('PUT', `/orgs/${getOrgId()}/task-templates/${id}`, body),
+  deleteTaskTemplate: (id) => request('DELETE', `/orgs/${getOrgId()}/task-templates/${id}`),
+  createTaskFromTemplate: (id) => request('POST', `/orgs/${getOrgId()}/task-templates/${id}/create-task`),
 };
