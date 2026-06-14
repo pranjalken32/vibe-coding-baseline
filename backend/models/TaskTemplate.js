@@ -5,7 +5,6 @@ const TaskTemplateSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true,
-    unique: true,
   },
   title: {
     type: String,
@@ -18,18 +17,34 @@ const TaskTemplateSchema = new mongoose.Schema({
   },
   priority: {
     type: String,
-    enum: ['Low', 'Medium', 'High'],
-    default: 'Medium',
+    enum: ['low', 'medium', 'high', 'critical'],
+    default: 'medium',
   },
+  category: {
+    type: String,
+    trim: true,
+    default: 'general',
+  },
+  tags: [{ type: String }],
   assignee: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
+  },
+  orgId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true,
   },
+  isRecurring: { type: Boolean, default: false },
+  recurringFrequency: { type: String, enum: ['daily', 'weekly', 'monthly', null], default: null },
+  usageCount: { type: Number, default: 0 },
 }, { timestamps: true });
+
+TaskTemplateSchema.index({ orgId: 1, name: 1 }, { unique: true });
 
 module.exports = mongoose.model('TaskTemplate', TaskTemplateSchema);

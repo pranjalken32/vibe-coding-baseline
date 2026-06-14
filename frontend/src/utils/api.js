@@ -42,9 +42,12 @@ export const api = {
   deleteTaskComment: (taskId, activityId) => request('DELETE', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${activityId}`),
 
   // Task Templates
-  getTaskTemplates: () => request('GET', '/templates'),
+  getTaskTemplates: (query = '') => request('GET', `/templates${query}`),
+  getTemplateCategories: () => request('GET', '/templates/categories'),
+  getTaskTemplate: (id) => request('GET', `/templates/${id}`),
   createTaskTemplate: (body) => request('POST', '/templates', body),
   updateTaskTemplate: (id, body) => request('PUT', `/templates/${id}`, body),
+  duplicateTaskTemplate: (id) => request('POST', `/templates/${id}/duplicate`),
   deleteTaskTemplate: (id) => request('DELETE', `/templates/${id}`),
 
   // Reports

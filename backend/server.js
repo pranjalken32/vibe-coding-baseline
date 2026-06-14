@@ -32,8 +32,19 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/orgs/:orgId/reports', reportRoutes);
 app.use('/api/v1/templates', taskTemplateRoutes);
 
+const { processRecurringTasks } = require('./utils/recurringScheduler');
+
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });
+});
+
+app.post('/api/v1/recurring/process', async (req, res) => {
+  try {
+    const created = await processRecurringTasks();
+    res.json({ success: true, data: { created: created.length }, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
 });
 
 const PORT = process.env.PORT || 5000;
