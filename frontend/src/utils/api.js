@@ -34,6 +34,10 @@ export const api = {
   updateTask: (id, body) => request('PUT', `/orgs/${getOrgId()}/tasks/${id}`, body),
   deleteTask: (id) => request('DELETE', `/orgs/${getOrgId()}/tasks/${id}`),
 
+  // Activity & Comments
+  getTaskActivity: (id, query = '') => request('GET', `/orgs/${getOrgId()}/tasks/${id}/activity${query}`),
+  addTaskComment: (id, body) => request('POST', `/orgs/${getOrgId()}/tasks/${id}/comments`, body),
+
   // Task Templates
   getTemplates: () => request('GET', `/orgs/${getOrgId()}/templates`),
   getTemplate: (id) => request('GET', `/orgs/${getOrgId()}/templates/${id}`),
