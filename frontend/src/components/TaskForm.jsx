@@ -8,6 +8,8 @@ export default function TaskForm({ task, users, onSubmit, onCancel }) {
     priority: 'medium',
     assigneeId: '',
     dueDate: '',
+    isRecurring: false,
+    recurringFrequency: '',
   });
 
   useEffect(() => {
@@ -19,17 +21,29 @@ export default function TaskForm({ task, users, onSubmit, onCancel }) {
         priority: task.priority || 'medium',
         assigneeId: task.assigneeId?._id || task.assigneeId || '',
         dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
+        isRecurring: task.isRecurring || false,
+        recurringFrequency: task.recurringFrequency || '',
       });
     }
   }, [task]);
 
   function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    if (type === 'checkbox') {
+      setForm({ ...form, [name]: checked });
+      if (!checked) setForm(prev => ({ ...prev, [name]: checked, recurringFrequency: '' }));
+    } else {
+      setForm({ ...form, [name]: value });
+    }
   }
 
   function handleSubmit(e) {
     e.preventDefault();
-    onSubmit(form);
+    const data = { ...form };
+    if (!data.isRecurring) {
+      delete data.recurringFrequency;
+    }
+    onSubmit(data);
   }
 
   return (
@@ -79,6 +93,29 @@ export default function TaskForm({ task, users, onSubmit, onCancel }) {
             <input type="date" name="dueDate" value={form.dueDate} onChange={handleChange} />
           </div>
         </div>
+        <div className="form-group">
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              name="isRecurring"
+              checked={form.isRecurring}
+              onChange={handleChange}
+              style={{ width: 'auto', marginBottom: 0 }}
+            />
+            Recurring Task
+          </label>
+        </div>
+        {form.isRecurring && (
+          <div className="form-group">
+            <label>Frequency</label>
+            <select name="recurringFrequency" value={form.recurringFrequency} onChange={handleChange} required>
+              <option value="">Select frequency</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="submit" className="btn btn-primary">{task ? 'Update' : 'Create'}</button>
           <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>

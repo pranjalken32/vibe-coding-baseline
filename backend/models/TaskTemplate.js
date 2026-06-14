@@ -1,11 +1,15 @@
 const mongoose = require('mongoose');
 
 const TaskTemplateSchema = new mongoose.Schema({
+  orgId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
+  },
   name: {
     type: String,
     required: true,
     trim: true,
-    unique: true,
   },
   title: {
     type: String,
@@ -15,13 +19,14 @@ const TaskTemplateSchema = new mongoose.Schema({
   description: {
     type: String,
     trim: true,
+    default: '',
   },
   priority: {
     type: String,
-    enum: ['Low', 'Medium', 'High'],
-    default: 'Medium',
+    enum: ['low', 'medium', 'high', 'critical'],
+    default: 'medium',
   },
-  assignee: {
+  assigneeId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
   },
@@ -31,5 +36,7 @@ const TaskTemplateSchema = new mongoose.Schema({
     required: true,
   },
 }, { timestamps: true });
+
+TaskTemplateSchema.index({ orgId: 1, name: 1 }, { unique: true });
 
 module.exports = mongoose.model('TaskTemplate', TaskTemplateSchema);

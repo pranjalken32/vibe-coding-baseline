@@ -28,7 +28,7 @@ router.post('/from-template', checkPermission('create', 'tasks'), async (req, re
       title: template.title,
       description: template.description,
       priority: template.priority.toLowerCase(),
-      assigneeId: template.assignee,
+      assigneeId: template.assigneeId,
       createdBy: userId,
       templateId: template._id,
     };

@@ -1,56 +1,59 @@
-const cron = require('node-cron');
 const Task = require('./models/Task');
-const mongoose = require('mongoose');
 
-// Connect to MongoDB
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/etmp';
-mongoose.connect(MONGODB_URI);
+const MS_PER_HOUR = 60 * 60 * 1000;
 
+function calculateNextDate(frequency) {
+  const now = new Date();
+  switch (frequency) {
+    case 'daily':
+      return new Date(now.getTime() + 24 * MS_PER_HOUR);
+    case 'weekly':
+      return new Date(now.getTime() + 7 * 24 * MS_PER_HOUR);
+    case 'monthly': {
+      const next = new Date(now);
+      next.setMonth(next.getMonth() + 1);
+      return next;
+    }
+    default:
+      return null;
+  }
+}
 
-// Schedule a cron job to run every day at midnight
-cron.schedule('0 0 * * *', async () => {
-  console.log('Running recurring task job...');
+async function processRecurringTasks() {
   try {
-    const recurringTasks = await Task.find({
+    const due = await Task.find({
       isRecurring: true,
+      recurringFrequency: { $in: ['daily', 'weekly', 'monthly'] },
       nextRecurringDate: { $lte: new Date() },
     });
 
-    for (const task of recurringTasks) {
-      // Create a new task from the recurring one
-      const newTask = new Task({
+    for (const task of due) {
+      const newTask = await Task.create({
         orgId: task.orgId,
         title: task.title,
         description: task.description,
+        status: 'open',
         priority: task.priority,
         assigneeId: task.assigneeId,
         createdBy: task.createdBy,
         tags: task.tags,
-        isRecurring: task.isRecurring,
-        recurringFrequency: task.recurringFrequency,
+        isRecurring: false,
       });
 
-      // Calculate the next recurring date
-      const now = new Date();
-      let nextRecurringDate;
-      if (task.recurringFrequency === 'daily') {
-        nextRecurringDate = new Date(now.setDate(now.getDate() + 1));
-      } else if (task.recurringFrequency === 'weekly') {
-        nextRecurringDate = new Date(now.setDate(now.getDate() + 7));
-      } else if (task.recurringFrequency === 'monthly') {
-        nextRecurringDate = new Date(now.setMonth(now.getMonth() + 1));
-      }
-      
-      newTask.nextRecurringDate = nextRecurringDate;
-      task.nextRecurringDate = nextRecurringDate; // Also update the original task's next recurring date
-
-      await newTask.save();
+      task.nextRecurringDate = calculateNextDate(task.recurringFrequency);
       await task.save();
-      console.log(`Created new task from recurring task: ${task.title}`);
-    }
-  } catch (error) {
-    console.error('Error processing recurring tasks:', error);
-  }
-});
 
-console.log('Recurring task scheduler started.');
+      console.log(`Recurring: created task "${newTask.title}" from "${task._id}"`);
+    }
+  } catch (err) {
+    console.error('Recurring task processing error:', err.message);
+  }
+}
+
+function startRecurringTaskScheduler() {
+  console.log('Recurring task scheduler started (runs every hour)');
+  setInterval(processRecurringTasks, MS_PER_HOUR);
+  processRecurringTasks();
+}
+
+module.exports = { startRecurringTaskScheduler, processRecurringTasks };
