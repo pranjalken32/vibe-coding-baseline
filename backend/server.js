@@ -10,6 +10,7 @@ const auditLogRoutes = require('./routes/auditLogs');
 const userRoutes = require('./routes/users');
 const taskTemplateRoutes = require('./routes/taskTemplates');
 const reportRoutes = require('./routes/reports');
+const notificationRoutes = require('./routes/notifications');
 const { startRecurringScheduler } = require('./recurringTasks');
 
 const app = express();
@@ -24,6 +25,7 @@ app.use('/api/v1/orgs/:orgId/audit-logs', auditLogRoutes);
 app.use('/api/v1/orgs/:orgId/users', userRoutes);
 app.use('/api/v1/orgs/:orgId/templates', taskTemplateRoutes);
 app.use('/api/v1/orgs/:orgId/reports', reportRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
 
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, error: null });

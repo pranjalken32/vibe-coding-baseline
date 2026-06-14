@@ -6,6 +6,7 @@ const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const { logAudit } = require('../utils/auditHelper');
+const { notifyTaskAssigned, notifyTaskStatusChanged, notifyTaskMentioned } = require('../utils/notificationHelper');
 
 const router = express.Router();
 
@@ -91,6 +92,10 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
       changes: { taskId: task._id, mentions: mentionEmails },
       ipAddress: req.ip,
     });
+
+    for (const mentionedUser of mentionedUsers) {
+      await notifyTaskMentioned({ orgId, task, mentionedUserId: mentionedUser._id, mentionedBy: userId });
+    }
 
     const populated = await populateActivity(activity);
     res.status(201).json({ success: true, data: populated, error: null });
@@ -207,6 +212,10 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
       ipAddress: req.ip,
     });
 
+    if (assigneeId) {
+      await notifyTaskAssigned({ orgId, task, assigneeId, assignedBy: userId });
+    }
+
     res.status(201).json({ success: true, data: task, error: null });
   } catch (err) {
     res.status(500).json({ success: false, data: null, error: err.message });
@@ -273,6 +282,14 @@ router.put('/:id', checkPermission('update', 'tasks'), async (req, res) => {
       changes: { before: oldValues, after: updates },
       ipAddress: req.ip,
     });
+
+    if (updates.assigneeId && String(updates.assigneeId) !== oldAssigneeId) {
+      await notifyTaskAssigned({ orgId, task, assigneeId: updates.assigneeId, assignedBy: userId });
+    }
+
+    if (updates.status && updates.status !== oldStatus) {
+      await notifyTaskStatusChanged({ orgId, task, oldStatus, newStatus: updates.status, changedBy: userId });
+    }
 
     res.json({ success: true, data: task, error: null });
   } catch (err) {
