@@ -149,6 +149,99 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
   }
 });
 
+router.put('/:id/comments/:activityId', checkPermission('read', 'tasks'), async (req, res) => {
+  try {
+    const { orgId, id: userId } = req.user;
+    const { body } = req.body;
+
+    if (!body || typeof body !== 'string' || body.trim().length === 0) {
+      return res.status(400).json({ success: false, data: null, error: 'Comment body is required' });
+    }
+
+    const task = await Task.findOne({ _id: req.params.id, orgId }).select('_id');
+    if (!task) {
+      return res.status(404).json({ success: false, data: null, error: 'Task not found' });
+    }
+
+    const activity = await TaskActivity.findOne({
+      _id: req.params.activityId,
+      taskId: task._id,
+      type: 'comment',
+      actorId: userId,
+    });
+
+    if (!activity) {
+      return res.status(404).json({ success: false, data: null, error: 'Comment not found or not authorized' });
+    }
+
+    const mentionEmails = extractMentionEmails(body);
+    const mentionedUsers = mentionEmails.length
+      ? await User.find({ orgId, email: { $in: mentionEmails } }).select('_id')
+      : [];
+
+    activity.comment.body = body.trim();
+    activity.comment.mentions = mentionedUsers.map(u => u._id);
+    activity.comment.editedAt = new Date();
+    await activity.save();
+
+    await logAudit({
+      orgId,
+      userId,
+      action: 'update',
+      resource: 'task_comment',
+      resourceId: activity._id,
+      changes: { taskId: task._id },
+      ipAddress: req.ip,
+    });
+
+    const populated = await populateActivity(activity);
+    res.json({ success: true, data: populated, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
+router.delete('/:id/comments/:activityId', checkPermission('read', 'tasks'), async (req, res) => {
+  try {
+    const { orgId, id: userId, role } = req.user;
+
+    const task = await Task.findOne({ _id: req.params.id, orgId }).select('_id');
+    if (!task) {
+      return res.status(404).json({ success: false, data: null, error: 'Task not found' });
+    }
+
+    const filter = {
+      _id: req.params.activityId,
+      taskId: task._id,
+      type: 'comment',
+    };
+    if (role !== 'admin') {
+      filter.actorId = userId;
+    }
+
+    const activity = await TaskActivity.findOne(filter);
+    if (!activity) {
+      return res.status(404).json({ success: false, data: null, error: 'Comment not found or not authorized' });
+    }
+
+    await TaskActivity.deleteOne({ _id: activity._id });
+
+    await logAudit({
+      orgId,
+      userId,
+      action: 'delete',
+      resource: 'task_comment',
+      resourceId: activity._id,
+      changes: { taskId: task._id },
+      ipAddress: req.ip,
+    });
+
+    res.json({ success: true, data: { message: 'Comment deleted' }, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
 router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;

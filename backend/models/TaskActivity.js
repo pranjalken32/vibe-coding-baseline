@@ -16,6 +16,7 @@ const taskActivitySchema = new mongoose.Schema({
   comment: {
     body: { type: String },
     mentions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    editedAt: { type: Date, default: null },
   },
 
   // For type === 'status_changed'
