@@ -11,17 +11,31 @@ router.use(authMiddleware);
 router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
-    const { page = 1, limit = 20, status, priority, assigneeId } = req.query;
+    const { page = 1, limit = 20, status, priority, assigneeId, search, tags, sortBy, sortOrder } = req.query;
     const filter = { orgId };
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
     if (assigneeId) filter.assigneeId = assigneeId;
+    if (tags) filter.tags = { $in: tags.split(',') };
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const sort = {};
+    if (sortBy) {
+      sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    } else {
+      sort.createdAt = -1;
+    }
 
     const total = await Task.countDocuments(filter);
     const tasks = await Task.find(filter)
       .populate('assigneeId', 'name email')
       .populate('createdBy', 'name email')
-      .sort({ createdAt: -1 })
+      .sort(sort)
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

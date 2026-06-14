@@ -11,6 +11,10 @@ export default function Tasks() {
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterPriority, setFilterPriority] = useState('');
+  const [debounceTimer, setDebounceTimer] = useState(null);
 
   const canEdit = ['admin', 'manager', 'member'].includes(user?.role);
   const canDelete = user?.role === 'admin';
@@ -19,11 +23,22 @@ export default function Tasks() {
   useEffect(() => {
     loadTasks();
     api.getUsers().then(res => setUsers(res.data)).catch(() => {});
-  }, []);
+  }, [filterStatus, filterPriority]);
+
+  useEffect(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    const timer = setTimeout(() => { loadTasks(); }, 300);
+    setDebounceTimer(timer);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   async function loadTasks() {
     try {
-      const res = await api.getTasks();
+      let query = '?';
+      if (search) query += `search=${encodeURIComponent(search)}&`;
+      if (filterStatus) query += `status=${filterStatus}&`;
+      if (filterPriority) query += `priority=${filterPriority}&`;
+      const res = await api.getTasks(query);
       setTasks(res.data);
     } catch (err) {
       setError(err.message);
@@ -71,6 +86,39 @@ export default function Tasks() {
         )}
       </div>
       {error && <div className="error-msg">{error}</div>}
+
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <input
+          type="text"
+          placeholder="Search tasks..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', minWidth: '200px' }}
+        />
+        <select
+          value={filterStatus}
+          onChange={e => setFilterStatus(e.target.value)}
+          style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px' }}
+        >
+          <option value="">All Statuses</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="review">Review</option>
+          <option value="done">Done</option>
+        </select>
+        <select
+          value={filterPriority}
+          onChange={e => setFilterPriority(e.target.value)}
+          style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px' }}
+        >
+          <option value="">All Priorities</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </div>
+
       {showForm && (
         <TaskForm
           task={editingTask}
@@ -80,7 +128,7 @@ export default function Tasks() {
         />
       )}
       {tasks.length === 0 ? (
-        <p style={{ color: '#9ca3af' }}>No tasks yet.</p>
+        <p style={{ color: '#9ca3af' }}>No tasks found.</p>
       ) : (
         tasks.map(task => (
           <TaskCard
