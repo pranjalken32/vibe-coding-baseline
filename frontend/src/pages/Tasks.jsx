@@ -11,8 +11,7 @@ export default function Tasks() {
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [error, setError] = useState('');
-  
-  // Search and filter states
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
@@ -28,19 +27,9 @@ export default function Tasks() {
   }, []);
 
   useEffect(() => {
-    // Debounce search
-    if (debounceTimer.current) {
-      clearTimeout(debounceTimer.current);
-    }
-    debounceTimer.current = setTimeout(() => {
-      loadTasks();
-    }, 300);
-
-    return () => {
-      if (debounceTimer.current) {
-        clearTimeout(debounceTimer.current);
-      }
-    };
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => { loadTasks(); }, 300);
+    return () => { if (debounceTimer.current) clearTimeout(debounceTimer.current); };
   }, [searchTerm, statusFilter, priorityFilter, assigneeFilter]);
 
   async function loadTasks() {
@@ -50,7 +39,6 @@ export default function Tasks() {
       if (statusFilter) params.append('status', statusFilter);
       if (priorityFilter) params.append('priority', priorityFilter);
       if (assigneeFilter) params.append('assigneeId', assigneeFilter);
-      
       const query = params.toString() ? `?${params.toString()}` : '';
       const res = await api.getTasks(query);
       setTasks(res.data);
@@ -89,6 +77,16 @@ export default function Tasks() {
     setShowForm(true);
   }
 
+  const hasFilters = searchTerm || statusFilter || priorityFilter || assigneeFilter;
+
+  const selectStyle = {
+    padding: '8px 12px',
+    border: '1px solid #d1d5db',
+    borderRadius: '6px',
+    fontSize: '14px',
+    background: '#fff',
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -100,79 +98,52 @@ export default function Tasks() {
         )}
       </div>
       {error && <div className="error-msg">{error}</div>}
-      
+
       {/* Search and Filters */}
       <div className="card" style={{ marginBottom: '20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
           <input
             type="text"
-            placeholder="Search tasks..."
+            placeholder="Search tasks by title or description..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
-              padding: '8px 12px',
+              ...selectStyle,
+              flex: 1,
               border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: '14px',
             }}
           />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: '14px',
-            }}
-          >
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={selectStyle}>
             <option value="">All Statuses</option>
             <option value="open">Open</option>
             <option value="in_progress">In Progress</option>
             <option value="review">Review</option>
             <option value="done">Done</option>
           </select>
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: '14px',
-            }}
-          >
+          <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} style={selectStyle}>
             <option value="">All Priorities</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
             <option value="critical">Critical</option>
           </select>
-          <select
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: '14px',
-            }}
-          >
+          <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} style={selectStyle}>
             <option value="">All Assignees</option>
             {users.map(u => (
               <option key={u._id} value={u._id}>{u.name}</option>
             ))}
           </select>
         </div>
-        {(searchTerm || statusFilter || priorityFilter || assigneeFilter) && (
+        {hasFilters && (
           <button
             className="btn btn-secondary"
-            onClick={() => {
-              setSearchTerm('');
-              setStatusFilter('');
-              setPriorityFilter('');
-              setAssigneeFilter('');
-            }}
+            onClick={() => { setSearchTerm(''); setStatusFilter(''); setPriorityFilter(''); setAssigneeFilter(''); }}
             style={{ marginTop: '12px', fontSize: '13px', padding: '6px 12px' }}
           >
             Clear Filters

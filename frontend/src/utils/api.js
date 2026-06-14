@@ -49,6 +49,7 @@ export const api = {
   getStatusDistribution: () => request('GET', `/orgs/${getOrgId()}/reports/distribution/status`),
   getPriorityDistribution: () => request('GET', `/orgs/${getOrgId()}/reports/distribution/priority`),
   getCompletedOverTime: (days = 30) => request('GET', `/orgs/${getOrgId()}/reports/completed-over-time?days=${days}`),
+  getTeamWorkload: () => request('GET', `/orgs/${getOrgId()}/reports/team-workload`),
   exportTasksCSV: () => {
     const token = localStorage.getItem('token');
     const url = `${API_BASE}/orgs/${getOrgId()}/reports/export/csv`;

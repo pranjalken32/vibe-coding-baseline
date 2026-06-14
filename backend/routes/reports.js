@@ -1,5 +1,6 @@
 const express = require('express');
 const Task = require('../models/Task');
+const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 
@@ -7,7 +8,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
-// Get task distribution by status
+// Task distribution by status
 router.get('/distribution/status', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -22,7 +23,7 @@ router.get('/distribution/status', checkPermission('read', 'tasks'), async (req,
   }
 });
 
-// Get task distribution by priority
+// Task distribution by priority
 router.get('/distribution/priority', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -37,12 +38,12 @@ router.get('/distribution/priority', checkPermission('read', 'tasks'), async (re
   }
 });
 
-// Get tasks completed over time
+// Tasks completed over time
 router.get('/completed-over-time', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
     const { days = 30 } = req.query;
-    
+
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - Number(days));
 
@@ -56,23 +57,57 @@ router.get('/completed-over-time', checkPermission('read', 'tasks'), async (req,
       },
       {
         $group: {
-          _id: {
-            $dateToString: { format: '%Y-%m-%d', date: '$updatedAt' },
-          },
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$updatedAt' } },
           count: { $sum: 1 },
         },
       },
-      {
-        $project: {
-          date: '$_id',
-          count: 1,
-          _id: 0,
-        },
-      },
+      { $project: { date: '$_id', count: 1, _id: 0 } },
       { $sort: { date: 1 } },
     ]);
 
     res.json({ success: true, data: completedTasks, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
+// Team workload — tasks per assignee grouped by status
+router.get('/team-workload', checkPermission('read', 'tasks'), async (req, res) => {
+  try {
+    const { orgId } = req.user;
+
+    const workload = await Task.aggregate([
+      { $match: { orgId, assigneeId: { $ne: null } } },
+      {
+        $group: {
+          _id: { assigneeId: '$assigneeId', status: '$status' },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.assigneeId',
+          statuses: {
+            $push: { status: '$_id.status', count: '$count' },
+          },
+          total: { $sum: '$count' },
+        },
+      },
+      { $sort: { total: -1 } },
+    ]);
+
+    const users = await User.find({ orgId }).select('_id name email');
+    const userMap = {};
+    users.forEach(u => { userMap[String(u._id)] = { name: u.name, email: u.email }; });
+
+    const result = workload.map(w => ({
+      userId: w._id,
+      user: userMap[String(w._id)] || { name: 'Unknown', email: '' },
+      total: w.total,
+      statuses: w.statuses,
+    }));
+
+    res.json({ success: true, data: result, error: null });
   } catch (err) {
     res.status(500).json({ success: false, data: null, error: err.message });
   }
@@ -87,12 +122,10 @@ router.get('/export/csv', checkPermission('read', 'tasks'), async (req, res) => 
       .populate('createdBy', 'name email')
       .sort({ createdAt: -1 });
 
-    // CSV header
     const csvRows = [
       'ID,Title,Description,Status,Priority,Assignee,Created By,Due Date,Created At,Updated At',
     ];
 
-    // CSV data rows
     tasks.forEach(task => {
       const row = [
         task._id,
