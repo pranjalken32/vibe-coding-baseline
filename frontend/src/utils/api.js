@@ -46,6 +46,13 @@ export const api = {
   deleteTemplate: (id) => request('DELETE', `/orgs/${getOrgId()}/templates/${id}`),
   createTaskFromTemplate: (id, body) => request('POST', `/orgs/${getOrgId()}/templates/${id}/create-task`, body),
 
+  getNotifications: () => request('GET', `/orgs/${getOrgId()}/notifications`),
+  getNotificationUnreadCount: () => request('GET', `/orgs/${getOrgId()}/notifications/unread-count`),
+  markNotificationRead: (id) => request('PUT', `/orgs/${getOrgId()}/notifications/${id}/read`),
+  markAllNotificationsRead: () => request('PUT', `/orgs/${getOrgId()}/notifications/mark-all-read`),
+  getNotificationPreferences: () => request('GET', `/orgs/${getOrgId()}/notifications/preferences`),
+  updateNotificationPreferences: (body) => request('PUT', `/orgs/${getOrgId()}/notifications/preferences`, body),
+
   getReportByStatus: () => request('GET', `/orgs/${getOrgId()}/reports/by-status`),
   getReportByPriority: () => request('GET', `/orgs/${getOrgId()}/reports/by-priority`),
   getReportCompletionOverTime: () => request('GET', `/orgs/${getOrgId()}/reports/completion-over-time`),

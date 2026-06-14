@@ -1,5 +1,6 @@
 const express = require('express');
 const Task = require('../models/Task');
+const Notification = require('../models/Notification');
 const { authMiddleware } = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const { logAudit } = require('../utils/auditHelper');
@@ -84,6 +85,18 @@ router.post('/', checkPermission('create', 'tasks'), async (req, res) => {
       ipAddress: req.ip,
     });
 
+    if (assigneeId && assigneeId.toString() !== userId.toString()) {
+      await Notification.create({
+        orgId,
+        userId: assigneeId,
+        type: 'task_assigned',
+        title: 'Task Assigned',
+        message: `You have been assigned to task "${task.title}"`,
+        resourceId: task._id,
+        actorId: userId,
+      });
+    }
+
     res.status(201).json({ success: true, data: task, error: null });
   } catch (err) {
     res.status(500).json({ success: false, data: null, error: err.message });
@@ -118,6 +131,18 @@ router.put('/:id', checkPermission('update', 'tasks'), async (req, res) => {
       changes: { before: oldValues, after: updates },
       ipAddress: req.ip,
     });
+
+    if (updates.status && updates.status !== oldValues.status && task.assigneeId && task.assigneeId.toString() !== userId.toString()) {
+      await Notification.create({
+        orgId,
+        userId: task.assigneeId,
+        type: 'task_status_changed',
+        title: 'Task Status Changed',
+        message: `Task "${task.title}" status changed from "${oldValues.status}" to "${updates.status}"`,
+        resourceId: task._id,
+        actorId: userId,
+      });
+    }
 
     res.json({ success: true, data: task, error: null });
   } catch (err) {
