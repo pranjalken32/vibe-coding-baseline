@@ -55,4 +55,39 @@ async function notifyTaskMentioned({ orgId, task, mentionedUserId, mentionedBy }
   });
 }
 
-module.exports = { createNotification, notifyTaskAssigned, notifyTaskStatusChanged, notifyTaskMentioned };
+async function notifyTaskDueSoon({ orgId, task }) {
+  const recipientId = task.assigneeId || task.createdBy;
+  if (!recipientId) return;
+  await createNotification({
+    orgId,
+    recipientId: recipientId._id || recipientId,
+    type: 'task_due_soon',
+    title: 'Task Due Soon',
+    message: `Task "${task.title}" is due ${new Date(task.dueDate).toLocaleDateString()}`,
+    taskId: task._id,
+    triggeredBy: null,
+  });
+}
+
+async function notifyTaskOverdue({ orgId, task }) {
+  const recipientId = task.assigneeId || task.createdBy;
+  if (!recipientId) return;
+  await createNotification({
+    orgId,
+    recipientId: recipientId._id || recipientId,
+    type: 'task_overdue',
+    title: 'Task Overdue',
+    message: `Task "${task.title}" is overdue (was due ${new Date(task.dueDate).toLocaleDateString()})`,
+    taskId: task._id,
+    triggeredBy: null,
+  });
+}
+
+module.exports = {
+  createNotification,
+  notifyTaskAssigned,
+  notifyTaskStatusChanged,
+  notifyTaskMentioned,
+  notifyTaskDueSoon,
+  notifyTaskOverdue,
+};

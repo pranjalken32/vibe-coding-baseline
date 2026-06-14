@@ -70,6 +70,20 @@ router.put('/read-all', async (req, res) => {
   }
 });
 
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id: userId } = req.user;
+    const notification = await Notification.findOne({ _id: req.params.id, recipientId: userId });
+    if (!notification) {
+      return res.status(404).json({ success: false, data: null, error: 'Notification not found' });
+    }
+    await Notification.deleteOne({ _id: notification._id });
+    res.json({ success: true, data: { message: 'Notification deleted' }, error: null });
+  } catch (err) {
+    res.status(500).json({ success: false, data: null, error: err.message });
+  }
+});
+
 router.get('/preferences', async (req, res) => {
   try {
     const { id: userId } = req.user;

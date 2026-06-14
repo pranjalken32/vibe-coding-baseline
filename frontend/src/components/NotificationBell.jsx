@@ -1,5 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../utils/api';
+
+const typeIcons = {
+  task_assigned: { symbol: '\u{1F464}', color: '#3b82f6' },
+  task_status_changed: { symbol: '\u{1F504}', color: '#f59e0b' },
+  task_mentioned: { symbol: '\u{1F4AC}', color: '#8b5cf6' },
+  task_due_soon: { symbol: '\u{23F0}', color: '#f97316' },
+  task_overdue: { symbol: '\u{26A0}', color: '#ef4444' },
+  task_comment: { symbol: '\u{1F4DD}', color: '#10b981' },
+};
 
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
@@ -28,7 +38,9 @@ export default function NotificationBell() {
     try {
       const res = await api.getUnreadCount();
       setUnreadCount(res.data.unreadCount);
-    } catch {}
+    } catch {
+      // silent
+    }
   }
 
   async function fetchNotifications() {
@@ -37,7 +49,9 @@ export default function NotificationBell() {
       const res = await api.getNotifications('?limit=10');
       setNotifications(res.data);
       setUnreadCount(res.meta.unreadCount);
-    } catch {}
+    } catch {
+      // silent
+    }
     setLoading(false);
   }
 
@@ -53,7 +67,9 @@ export default function NotificationBell() {
         prev.map(n => (n._id === id ? { ...n, read: true } : n))
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch {}
+    } catch {
+      // silent
+    }
   }
 
   async function handleMarkAllRead() {
@@ -61,7 +77,9 @@ export default function NotificationBell() {
       await api.markAllNotificationsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       setUnreadCount(0);
-    } catch {}
+    } catch {
+      // silent
+    }
   }
 
   function timeAgo(dateStr) {
@@ -105,34 +123,45 @@ export default function NotificationBell() {
             ) : notifications.length === 0 ? (
               <div className="notification-empty">No notifications</div>
             ) : (
-              notifications.map(n => (
-                <div
-                  key={n._id}
-                  className={`notification-item ${n.read ? '' : 'notification-unread'}`}
-                  onClick={() => !n.read && handleMarkRead(n._id)}
-                >
-                  <div className="notification-item-icon">
-                    {n.type === 'task_assigned' ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="8.5" cy="7" r="4" />
-                        <line x1="20" y1="8" x2="20" y2="14" />
-                        <line x1="23" y1="11" x2="17" y2="11" />
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                      </svg>
-                    )}
+              notifications.map(n => {
+                const icon = typeIcons[n.type] || { symbol: '\u{1F514}', color: '#6b7280' };
+                return (
+                  <div
+                    key={n._id}
+                    className={`notification-item ${n.read ? '' : 'notification-unread'}`}
+                    onClick={() => !n.read && handleMarkRead(n._id)}
+                  >
+                    <div
+                      className="notification-item-icon"
+                      style={{ fontSize: '14px' }}
+                    >
+                      {icon.symbol}
+                    </div>
+                    <div className="notification-item-content">
+                      <div className="notification-item-message">{n.message}</div>
+                      <div className="notification-item-time">{timeAgo(n.createdAt)}</div>
+                    </div>
                   </div>
-                  <div className="notification-item-content">
-                    <div className="notification-item-message">{n.message}</div>
-                    <div className="notification-item-time">{timeAgo(n.createdAt)}</div>
-                  </div>
-                  {!n.read && <div className="notification-unread-dot" />}
-                </div>
-              ))
+                );
+              })
             )}
+          </div>
+          <div className="notification-dropdown-footer">
+            <Link
+              to="/notifications"
+              onClick={() => setOpen(false)}
+              style={{
+                display: 'block',
+                textAlign: 'center',
+                padding: '8px',
+                color: '#2563eb',
+                fontSize: '13px',
+                textDecoration: 'none',
+                borderTop: '1px solid #e5e7eb',
+              }}
+            >
+              View all notifications
+            </Link>
           </div>
         </div>
       )}

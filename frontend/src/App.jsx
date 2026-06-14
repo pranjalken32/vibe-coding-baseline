@@ -11,6 +11,7 @@ import Reports from './pages/Reports';
 import AuditLogs from './pages/AuditLogs';
 import NotificationPreferences from './pages/NotificationPreferences';
 import Templates from './pages/Templates';
+import Notifications from './pages/Notifications';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/templates" element={<ProtectedRoute><Templates /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
             <Route path="/audit-logs" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
+            <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
             <Route path="/notification-preferences" element={<ProtectedRoute><NotificationPreferences /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
