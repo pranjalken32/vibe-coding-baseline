@@ -1,5 +1,49 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
+
+function NotificationIcon({ type }) {
+  if (type === 'task_assigned') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="8.5" cy="7" r="4" />
+        <line x1="20" y1="8" x2="20" y2="14" />
+        <line x1="23" y1="11" x2="17" y2="11" />
+      </svg>
+    );
+  }
+  if (type === 'task_status_changed') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </svg>
+    );
+  }
+  if (type === 'task_mentioned') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94" />
+      </svg>
+    );
+  }
+  if (type === 'task_completed') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  );
+}
 
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
@@ -7,6 +51,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchUnreadCount();
@@ -64,6 +109,14 @@ export default function NotificationBell() {
     } catch {}
   }
 
+  function handleNotificationClick(n) {
+    if (!n.read) handleMarkRead(n._id);
+    if (n.taskId?._id) {
+      setOpen(false);
+      navigate(`/tasks/${n.taskId._id}`);
+    }
+  }
+
   function timeAgo(dateStr) {
     const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
     if (seconds < 60) return 'just now';
@@ -109,30 +162,35 @@ export default function NotificationBell() {
                 <div
                   key={n._id}
                   className={`notification-item ${n.read ? '' : 'notification-unread'}`}
-                  onClick={() => !n.read && handleMarkRead(n._id)}
+                  onClick={() => handleNotificationClick(n)}
+                  style={{ cursor: 'pointer' }}
                 >
                   <div className="notification-item-icon">
-                    {n.type === 'task_assigned' ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="8.5" cy="7" r="4" />
-                        <line x1="20" y1="8" x2="20" y2="14" />
-                        <line x1="23" y1="11" x2="17" y2="11" />
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                      </svg>
-                    )}
+                    <NotificationIcon type={n.type} />
                   </div>
                   <div className="notification-item-content">
                     <div className="notification-item-message">{n.message}</div>
-                    <div className="notification-item-time">{timeAgo(n.createdAt)}</div>
+                    <div className="notification-item-time">
+                      {timeAgo(n.createdAt)}
+                      {n.triggeredBy?.name && (
+                        <span style={{ marginLeft: '6px', color: '#9ca3af' }}>
+                          by {n.triggeredBy.name}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {!n.read && <div className="notification-unread-dot" />}
                 </div>
               ))
             )}
+          </div>
+          <div style={{ padding: '8px 16px', borderTop: '1px solid #e5e7eb', textAlign: 'center' }}>
+            <button
+              onClick={() => { setOpen(false); navigate('/notification-preferences'); }}
+              style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '13px', cursor: 'pointer' }}
+            >
+              Notification Preferences
+            </button>
           </div>
         </div>
       )}

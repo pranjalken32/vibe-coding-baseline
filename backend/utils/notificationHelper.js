@@ -3,7 +3,7 @@ const Notification = require('../models/Notification');
 async function createNotification({ orgId, recipientId, type, title, message, taskId, triggeredBy }) {
   try {
     if (String(recipientId) === String(triggeredBy)) return null;
-    await Notification.create({
+    return await Notification.create({
       orgId,
       recipientId,
       type,
@@ -14,6 +14,7 @@ async function createNotification({ orgId, recipientId, type, title, message, ta
     });
   } catch (err) {
     console.error('Notification creation failed:', err.message);
+    return null;
   }
 }
 
@@ -41,6 +42,18 @@ async function notifyTaskStatusChanged({ orgId, task, oldStatus, newStatus, chan
     taskId: task._id,
     triggeredBy: changedBy,
   });
+
+  if (newStatus === 'done' && task.assigneeId && String(task.assigneeId) !== String(changedBy)) {
+    await createNotification({
+      orgId,
+      recipientId: task.assigneeId,
+      type: 'task_completed',
+      title: 'Task Completed',
+      message: `Task "${task.title}" has been marked as done`,
+      taskId: task._id,
+      triggeredBy: changedBy,
+    });
+  }
 }
 
 async function notifyTaskMentioned({ orgId, task, mentionedUserId, mentionedBy }) {
