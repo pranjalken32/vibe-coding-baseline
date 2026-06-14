@@ -1,22 +1,46 @@
 import { Link } from 'react-router-dom';
 
-const priorityColors = {
-  low: { bg: '#d1fae5', color: '#065f46' },
-  medium: { bg: '#dbeafe', color: '#1e40af' },
-  high: { bg: '#fed7aa', color: '#9a3412' },
-  critical: { bg: '#fecaca', color: '#991b1b' },
+const priorityConfig = {
+  low: { bg: '#dcfce7', color: '#166534', border: '#86efac', label: 'Low' },
+  medium: { bg: '#dbeafe', color: '#1e40af', border: '#93c5fd', label: 'Medium' },
+  high: { bg: '#ffedd5', color: '#9a3412', border: '#fdba74', label: 'High' },
+  critical: { bg: '#fee2e2', color: '#991b1b', border: '#fca5a5', label: 'Critical' },
 };
 
-const formatPriority = (priority) => {
+function PriorityBadge({ priority }) {
   const key = priority?.toLowerCase();
-  const colors = priorityColors[key] || priorityColors.medium;
-  const label = key ? key.charAt(0).toUpperCase() + key.slice(1) : 'Medium';
-  return { colors, label };
-};
+  const config = priorityConfig[key] || priorityConfig.medium;
+
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        padding: '2px 8px',
+        borderRadius: '9999px',
+        fontSize: '12px',
+        fontWeight: 600,
+        background: config.bg,
+        color: config.color,
+        border: `1px solid ${config.border}`,
+      }}
+    >
+      <span
+        style={{
+          width: '6px',
+          height: '6px',
+          borderRadius: '50%',
+          background: config.color,
+          display: 'inline-block',
+        }}
+      />
+      {config.label}
+    </span>
+  );
+}
 
 export default function TaskCard({ task, onEdit, onDelete, canEdit, canDelete }) {
-  const { colors: pColor, label: priorityLabel } = formatPriority(task.priority);
-
   return (
     <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
       <div style={{ flex: 1 }}>
@@ -27,7 +51,7 @@ export default function TaskCard({ task, onEdit, onDelete, canEdit, canDelete })
             </Link>
           </h3>
           <span className={`badge ${task.status}`}>{task.status}</span>
-          <span className="badge" style={{ background: pColor.bg, color: pColor.color }}>{priorityLabel}</span>
+          <PriorityBadge priority={task.priority} />
         </div>
         {task.description && (
           <p style={{ fontSize: '14px', color: '#666', marginBottom: '8px' }}>{task.description}</p>
