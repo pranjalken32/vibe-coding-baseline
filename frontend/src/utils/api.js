@@ -38,6 +38,8 @@ export const api = {
 
   getTaskActivity: (id, query = '') => request('GET', `/orgs/${getOrgId()}/tasks/${id}/activity${query}`),
   addTaskComment: (id, body) => request('POST', `/orgs/${getOrgId()}/tasks/${id}/comments`, body),
+  editTaskComment: (taskId, activityId, body) => request('PUT', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${activityId}`, body),
+  deleteTaskComment: (taskId, activityId) => request('DELETE', `/orgs/${getOrgId()}/tasks/${taskId}/comments/${activityId}`),
 
   // Task Templates
   getTaskTemplates: () => request('GET', '/templates'),
@@ -49,6 +51,9 @@ export const api = {
   getStatusDistribution: () => request('GET', `/orgs/${getOrgId()}/reports/distribution/status`),
   getPriorityDistribution: () => request('GET', `/orgs/${getOrgId()}/reports/distribution/priority`),
   getCompletedOverTime: (days = 30) => request('GET', `/orgs/${getOrgId()}/reports/completed-over-time?days=${days}`),
+  getWorkloadReport: () => request('GET', `/orgs/${getOrgId()}/reports/workload`),
+  getOverdueReport: () => request('GET', `/orgs/${getOrgId()}/reports/overdue`),
+  getTagAnalytics: () => request('GET', `/orgs/${getOrgId()}/reports/tags`),
   exportTasksCSV: () => {
     const token = localStorage.getItem('token');
     const url = `${API_BASE}/orgs/${getOrgId()}/reports/export/csv`;
@@ -69,6 +74,7 @@ export const api = {
   getUnreadCount: () => request('GET', '/notifications/unread-count'),
   markNotificationRead: (id) => request('PUT', `/notifications/${id}/read`),
   markAllNotificationsRead: () => request('PUT', '/notifications/read-all'),
+  deleteNotification: (id) => request('DELETE', `/notifications/${id}`),
   getNotificationPrefs: () => request('GET', '/notifications/preferences'),
   updateNotificationPrefs: (prefs) => request('PUT', '/notifications/preferences', prefs),
 };

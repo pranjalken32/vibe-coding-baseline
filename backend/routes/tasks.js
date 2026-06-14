@@ -72,14 +72,17 @@ async function populateActivity(activityDoc) {
 router.get('/:id/activity', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
-    const { limit = 50 } = req.query;
+    const { limit = 50, type } = req.query;
 
     const task = await Task.findOne({ _id: req.params.id, orgId }).select('_id');
     if (!task) {
       return res.status(404).json({ success: false, data: null, error: 'Task not found' });
     }
 
-    const items = await TaskActivity.find({ orgId, taskId: task._id })
+    const activityFilter = { orgId, taskId: task._id };
+    if (type) activityFilter.type = type;
+
+    const items = await TaskActivity.find(activityFilter)
       .sort({ createdAt: -1 })
       .limit(Number(limit))
       .populate('actorId', 'name email')
@@ -149,13 +152,25 @@ router.post('/:id/comments', checkPermission('read', 'tasks'), async (req, res) 
 router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
   try {
     const { orgId } = req.user;
-    const { page = 1, limit = 20, status, priority, assigneeId, search } = req.query;
+    const {
+      page = 1,
+      limit = 20,
+      status,
+      priority,
+      assigneeId,
+      search,
+      tags,
+      dueDateFrom,
+      dueDateTo,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+    } = req.query;
+
     const filter = { orgId };
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
     if (assigneeId) filter.assigneeId = assigneeId;
-    
-    // Add search functionality
+
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
@@ -163,11 +178,28 @@ router.get('/', checkPermission('read', 'tasks'), async (req, res) => {
       ];
     }
 
+    if (tags) {
+      const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
+      if (tagList.length > 0) {
+        filter.tags = { $in: tagList };
+      }
+    }
+
+    if (dueDateFrom || dueDateTo) {
+      filter.dueDate = {};
+      if (dueDateFrom) filter.dueDate.$gte = new Date(dueDateFrom);
+      if (dueDateTo) filter.dueDate.$lte = new Date(dueDateTo);
+    }
+
+    const allowedSortFields = ['createdAt', 'updatedAt', 'dueDate', 'priority', 'status', 'title'];
+    const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const sortDir = sortOrder === 'asc' ? 1 : -1;
+
     const total = await Task.countDocuments(filter);
     const tasks = await Task.find(filter)
       .populate('assigneeId', 'name email')
       .populate('createdBy', 'name email')
-      .sort({ createdAt: -1 })
+      .sort({ [sortField]: sortDir })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 
